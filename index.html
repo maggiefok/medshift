@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedShift — Timezone-Aware Medication Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f1f35;
+    --navy-mid: #162844;
+    --navy-light: #1e3a5f;
+    --teal: #2a9d8f;
+    --teal-light: #52b5a8;
+    --amber: #e9c46a;
+    --amber-warm: #f4a261;
+    --coral: #e76f51;
+    --cream: #fdf8f0;
+    --cream-dim: #f0ead8;
+    --text-primary: #fdf8f0;
+    --text-muted: #8ca3b8;
+    --text-dim: #4d6a82;
+    --card-bg: rgba(30, 58, 95, 0.5);
+    --card-border: rgba(82, 181, 168, 0.15);
+    --glow: 0 0 30px rgba(42, 157, 143, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--text-primary);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(42,157,143,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(233,196,106,0.07) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232a9d8f' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .app {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .logo-area h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    line-height: 1;
+    color: var(--cream);
+    letter-spacing: -0.02em;
+  }
+  .logo-area h1 span { color: var(--teal); }
+  .logo-area p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .phase-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--amber);
+    background: rgba(233,196,106,0.1);
+    border: 1px solid rgba(233,196,106,0.25);
+    padding: 6px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(10px);
+    box-shadow: var(--glow);
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(82, 181, 168, 0.3); }
+
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    color: var(--teal-light);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title .icon {
+    width: 28px; height: 28px;
+    background: rgba(42,157,143,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+  }
+
+  /* Form grid */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  input, select {
+    background: rgba(15, 31, 53, 0.6);
+    border: 1px solid rgba(82, 181, 168, 0.2);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(42,157,143,0.15);
+  }
+  select option { background: var(--navy-mid); }
+
+  input[type="color"] {
+    padding: 4px 8px;
+    height: 42px;
+    cursor: pointer;
+  }
+
+  /* Meds list */
+  .med-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .med-item {
+    display: grid;
+    grid-template-columns: 1fr 120px 110px 42px;
+    gap: 10px;
+    align-items: center;
+    background: rgba(15, 31, 53, 0.4);
+    border: 1px solid rgba(82,181,168,0.1);
+    border-radius: 10px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+  .med-item:hover { border-color: rgba(82,181,168,0.25); }
+
+  .med-name-display {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--cream);
+  }
+  .med-time-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--amber);
+  }
+  .med-freq {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: rgba(82,181,168,0.08);
+    padding: 3px 8px;
+    border-radius: 20px;
+    text-align: center;
+  }
+
+  .btn-remove {
+    background: rgba(231,111,81,0.1);
+    border: 1px solid rgba(231,111,81,0.2);
+    border-radius: 8px;
+    color: var(--coral);
+    cursor: pointer;
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+  .btn-remove:hover { background: rgba(231,111,81,0.2); }
+
+  /* Add med form */
+  .add-med-form {
+    display: grid;
+    grid-template-columns: 1fr 120px 110px auto;
+    gap: 10px;
+    align-items: end;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 12px 22px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary {
+    background: var(--teal);
+    color: var(--navy);
+  }
+  .btn-primary:hover { background: var(--teal-light); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(42,157,143,0.3); }
+
+  .btn-secondary {
+    background: rgba(42,157,143,0.12);
+    border: 1px solid rgba(42,157,143,0.3);
+    color: var(--teal-light);
+  }
+  .btn-secondary:hover { background: rgba(42,157,143,0.2); }
+
+  .btn-amber {
+    background: var(--amber);
+    color: var(--navy);
+  }
+  .btn-amber:hover { background: #f0ce7a; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(233,196,106,0.3); }
+
+  .btn-icon { padding: 11px 14px; }
+
+  /* Separator */
+  .sep {
+    display: flex; align-items: center; gap: 12px;
+    margin: 6px 0;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .sep::before, .sep::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--card-border);
+  }
+
+  /* Schedule output */
+  .schedule-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .tz-arrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+  }
+  .tz-tag {
+    background: rgba(42,157,143,0.1);
+    border: 1px solid rgba(42,157,143,0.25);
+    padding: 6px 12px;
+    border-radius: 8px;
+    color: var(--teal-light);
+  }
+  .tz-tag.dest { background: rgba(233,196,106,0.1); border-color: rgba(233,196,106,0.25); color: var(--amber); }
+  .arrow-icon { color: var(--text-dim); }
+
+  /* Day rows */
+  .day-block {
+    margin-bottom: 20px;
+    animation: fadeSlideUp 0.4s ease both;
+  }
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .day-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: var(--cream);
+    line-height: 1;
+  }
+  .day-info { flex: 1; }
+  .day-name { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .day-type-badge {
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .badge-home { background: rgba(42,157,143,0.12); color: var(--teal-light); }
+  .badge-travel { background: rgba(244,162,97,0.15); color: var(--amber-warm); }
+  .badge-dest { background: rgba(233,196,106,0.12); color: var(--amber); }
+  .badge-adjust { background: rgba(231,111,81,0.1); color: #f4a27a; }
+
+  .dose-rows { display: flex; flex-direction: column; gap: 8px; }
+  .dose-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 160px 120px;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 16px;
+    background: rgba(15, 31, 53, 0.5);
+    border: 1px solid rgba(82,181,168,0.1);
+    border-radius: 10px;
+    border-left: 3px solid;
+  }
+
+  .dose-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .dose-med { font-size: 0.9rem; font-weight: 500; }
+  .dose-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: right;
+  }
+  .dose-note { font-size: 0.72rem; color: var(--text-muted); text-align: right; font-style: italic; }
+
+  .dose-shift-indicator {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--amber-warm);
+    opacity: 0.8;
+    margin-top: 2px;
+  }
+
+  /* Progress bar */
+  .tz-progress {
+    height: 3px;
+    background: rgba(82,181,168,0.1);
+    border-radius: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .tz-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal), var(--amber));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-muted);
+  }
+  .empty-state .big-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 0.88rem; line-height: 1.6; }
+
+  /* Disclaimer */
+  .disclaimer {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-align: center;
+    margin-top: 32px;
+    line-height: 1.7;
+    border-top: 1px solid var(--card-border);
+    padding-top: 20px;
+  }
+  .disclaimer strong { color: var(--text-muted); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid.three { grid-template-columns: 1fr 1fr; }
+    .add-med-form { grid-template-columns: 1fr 1fr; }
+    .dose-row { grid-template-columns: 24px 1fr; }
+    .dose-time, .dose-note { display: none; }
+    .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  }
+
+  .actions-row {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-area">
+      <h1>Med<span>Shift</span></h1>
+      <p>Timezone-aware medication planner</p>
+    </div>
+    <div class="phase-badge">✦ Travel Health Tool</div>
+  </div>
+
+  <!-- Step 1: Trip Setup -->
+  <div class="card">
+    <div class="card-title"><div class="icon">✈</div> Trip Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Home Timezone</label>
+        <select id="homeTz"></select>
+      </div>
+      <div class="form-group">
+        <label>Destination Timezone</label>
+        <select id="destTz"></select>
+      </div>
+      <div class="form-group">
+        <label>Departure Date</label>
+        <input type="date" id="departDate">
+      </div>
+      <div class="form-group">
+        <label>Return Date (optional)</label>
+        <input type="date" id="returnDate">
+      </div>
+      <div class="form-group full">
+        <label>Adjustment Strategy</label>
+        <select id="strategy">
+          <option value="gradual">Gradual — shift a little each dose (gentlest)</option>
+          <option value="travel_day">Travel-day shift — adjust most on travel day</option>
+          <option value="arrive_fast">Arrive & adapt — reach destination time by arrival</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Medications -->
+  <div class="card">
+    <div class="card-title"><div class="icon">💊</div> Medications</div>
+
+    <div class="med-list" id="medList"></div>
+
+    <div class="sep">Add medication</div>
+
+    <div class="add-med-form">
+      <div class="form-group">
+        <label>Medication name</label>
+        <input type="text" id="newMedName" placeholder="e.g. Levothyroxine">
+      </div>
+      <div class="form-group">
+        <label>Home dose time</label>
+        <input type="time" id="newMedTime" value="08:00">
+      </div>
+      <div class="form-group">
+        <label>Frequency</label>
+        <select id="newMedFreq">
+          <option value="1">Once daily</option>
+          <option value="2">Twice daily</option>
+          <option value="3">Three times</option>
+          <option value="4">Four times</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="btn btn-secondary btn-icon" onclick="addMed()">＋ Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate -->
+  <div class="actions-row">
+    <button class="btn btn-amber" onclick="generateSchedule()">Generate Schedule →</button>
+    <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
+  </div>
+
+  <!-- Output -->
+  <div id="scheduleOutput" style="margin-top: 32px; display:none;">
+
+    <div class="card">
+      <div class="schedule-header">
+        <div class="card-title" style="margin-bottom:0"><div class="icon">📋</div> Adjustment Schedule</div>
+        <div class="tz-arrow">
+          <div class="tz-tag" id="outHomeTz"></div>
+          <div class="arrow-icon">→</div>
+          <div class="tz-tag dest" id="outDestTz"></div>
+        </div>
+      </div>
+
+      <div class="tz-progress">
+        <div class="tz-progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+
+      <div id="dayBlocks"></div>
+    </div>
+
+    <p class="disclaimer">
+      <strong>⚠ Medical disclaimer:</strong> MedShift provides scheduling guidance only and is not medical advice.<br>
+      Always consult your doctor or pharmacist before adjusting timing of any prescription medication.<br>
+      Some medications (insulin, seizure meds, etc.) require special care — professional guidance is essential.
+    </p>
+  </div>
+
+</div>
+
+<script>
+// ─── Timezone data ───────────────────────────────────────────────
+const TIMEZONES = [
+  { label: "Pacific Time (US/CA) — UTC−8/−7", tz: "America/Los_Angeles", offset: -8 },
+  { label: "Mountain Time (US/CA) — UTC−7/−6", tz: "America/Denver", offset: -7 },
+  { label: "Central Time (US/CA) — UTC−6/−5", tz: "America/Chicago", offset: -6 },
+  { label: "Eastern Time (US/CA) — UTC−5/−4", tz: "America/New_York", offset: -5 },
+  { label: "Atlantic Time — UTC−4/−3", tz: "America/Halifax", offset: -4 },
+  { label: "Brasília Time — UTC−3", tz: "America/Sao_Paulo", offset: -3 },
+  { label: "Azores — UTC−1", tz: "Atlantic/Azores", offset: -1 },
+  { label: "UTC / London — UTC+0", tz: "Europe/London", offset: 0 },
+  { label: "Central European — UTC+1", tz: "Europe/Paris", offset: 1 },
+  { label: "Eastern European — UTC+2", tz: "Europe/Athens", offset: 2 },
+  { label: "Moscow / East Africa — UTC+3", tz: "Europe/Moscow", offset: 3 },
+  { label: "Gulf Standard — UTC+4", tz: "Asia/Dubai", offset: 4 },
+  { label: "Pakistan — UTC+5", tz: "Asia/Karachi", offset: 5 },
+  { label: "India — UTC+5:30", tz: "Asia/Kolkata", offset: 5.5 },
+  { label: "Bangladesh — UTC+6", tz: "Asia/Dhaka", offset: 6 },
+  { label: "Indochina — UTC+7", tz: "Asia/Bangkok", offset: 7 },
+  { label: "China / Singapore — UTC+8", tz: "Asia/Shanghai", offset: 8 },
+  { label: "Japan / Korea — UTC+9", tz: "Asia/Tokyo", offset: 9 },
+  { label: "Eastern Australia — UTC+10", tz: "Australia/Sydney", offset: 10 },
+  { label: "New Zealand — UTC+12", tz: "Pacific/Auckland", offset: 12 },
+];
+
+// ─── State ───────────────────────────────────────────────────────
+let meds = [];
+const COLORS = ["#2a9d8f","#e9c46a","#f4a261","#52b5a8","#e76f51","#8ecae6","#a8dadc","#ffd166"];
+
+// ─── Init ─────────────────────────────────────────────────────────
+function initSelects() {
+  const home = document.getElementById('homeTz');
+  const dest = document.getElementById('destTz');
+  TIMEZONES.forEach((tz, i) => {
+    const optH = new Option(tz.label, i);
+    const optD = new Option(tz.label, i);
+    home.add(optH);
+    dest.add(optD);
+  });
+  // Default: Pacific home, Tokyo dest
+  home.value = 0;
+  dest.value = 18;
+}
+
+function setDefaultDate() {
+  const today = new Date();
+  const fmt = d => d.toISOString().split('T')[0];
+  document.getElementById('departDate').value = fmt(new Date(today.getTime() + 3 * 86400000));
+  document.getElementById('returnDate').value = fmt(new Date(today.getTime() + 17 * 86400000));
+}
+
+// ─── Medications ──────────────────────────────────────────────────
+function addMed() {
+  const name = document.getElementById('newMedName').value.trim();
+  const time = document.getElementById('newMedTime').value;
+  const freq = parseInt(document.getElementById('newMedFreq').value);
+  if (!name) { document.getElementById('newMedName').focus(); return; }
+
+  // Generate times based on frequency
+  const times = [];
+  const [h, m] = time.split(':').map(Number);
+  const interval = 24 / freq;
+  for (let i = 0; i < freq; i++) {
+    const totalMin = (h * 60 + m + Math.round(i * interval * 60)) % (24 * 60);
+    times.push(totalMin);
+  }
+
+  const color = COLORS[meds.length % COLORS.length];
+  meds.push({ id: Date.now(), name, times, freq, color });
+  renderMedList();
+  document.getElementById('newMedName').value = '';
+}
+
+function removeMed(id) {
+  meds = meds.filter(m => m.id !== id);
+  renderMedList();
+}
+
+function formatMinutes(totalMin) {
+  const h = Math.floor(((totalMin % (24*60)) + 24*60) % (24*60) / 60);
+  const m = ((totalMin % (24*60)) + 24*60) % (24*60) % 60;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${period}`;
+}
+
+function renderMedList() {
+  const list = document.getElementById('medList');
+  if (meds.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">💊</div>
+        <p>No medications added yet.<br>Add your first medication below.</p>
+      </div>`;
+    return;
+  }
+  list.innerHTML = '';
+  meds.forEach(med => {
+    const freqLabel = ['','Once daily','Twice daily','Three times daily','Four times daily'][med.freq];
+    const timeStr = med.times.map(formatMinutes).join(', ');
+    const item = document.createElement('div');
+    item.className = 'med-item';
+    item.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:10px;height:10px;border-radius:50%;background:${med.color};flex-shrink:0"></div>
+        <div class="med-name-display">${med.name}</div>
+      </div>
+      <div class="med-time-display">${timeStr}</div>
+      <div class="med-freq">${freqLabel}</div>
+      <button class="btn-remove" onclick="removeMed(${med.id})">✕</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+// ─── Schedule generation ──────────────────────────────────────────
+function generateSchedule() {
+  if (meds.length === 0) { alert('Please add at least one medication first.'); return; }
+  const departStr = document.getElementById('departDate').value;
+  if (!departStr) { alert('Please set a departure date.'); return; }
+
+  const homeIdx = parseInt(document.getElementById('homeTz').value);
+  const destIdx = parseInt(document.getElementById('destTz').value);
+  const strategy = document.getElementById('strategy').value;
+  const returnStr = document.getElementById('returnDate').value;
+
+  const homeOffset = TIMEZONES[homeIdx].offset;
+  const destOffset = TIMEZONES[destIdx].offset;
+  const tzDiff = destOffset - homeOffset; // hours to shift
+
+  // Days: 3 pre-travel + travel + days at dest + return day
+  const departDate = new Date(departStr + 'T12:00:00');
+  const returnDate = returnStr ? new Date(returnStr + 'T12:00:00') : null;
+
+  const days = buildDays(departDate, returnDate, tzDiff, strategy);
+
+  renderSchedule(days, homeIdx, destIdx, tzDiff);
+  document.getElementById('scheduleOutput').style.display = 'block';
+  document.getElementById('scheduleOutput').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function buildDays(departDate, returnDate, tzDiff, strategy) {
+  const days = [];
+  const totalAdjustDays = Math.abs(tzDiff) <= 3 ? 2 : Math.abs(tzDiff) <= 6 ? 3 : 5;
+  const direction = Math.sign(tzDiff);
+
+  // Pre-travel days (2 days before departure for gradual strategy)
+  const preTravelCount = strategy === 'gradual' ? 2 : 0;
+  for (let i = preTravelCount; i > 0; i--) {
+    const d = new Date(departDate);
+    d.setDate(d.getDate() - i);
+    const progress = strategy === 'gradual' ? (preTravelCount - i + 1) / (preTravelCount + totalAdjustDays + 1) : 0;
+    days.push({ date: d, type: 'pre-travel', shiftHours: direction * Math.abs(tzDiff) * progress, label: 'Pre-travel prep' });
+  }
+
+  // Travel day
+  days.push({ date: new Date(departDate), type: 'travel', shiftHours: strategy === 'travel_day' ? tzDiff * 0.7 : strategy === 'arrive_fast' ? tzDiff : tzDiff * 0.3, label: 'Travel day' });
+
+  // Destination days
+  const daysAtDest = returnDate ? Math.max(1, Math.round((returnDate - departDate) / 86400000) - 1) : 7;
+  const destDays = Math.min(daysAtDest, totalAdjustDays + 2);
+  for (let i = 1; i <= Math.max(daysAtDest, 1); i++) {
+    const d = new Date(departDate);
+    d.setDate(d.getDate() + i);
+    if (returnDate && d >= returnDate) break;
+    let shift = tzDiff;
+    if (i <= totalAdjustDays && strategy === 'gradual') {
+      shift = tzDiff * (0.3 + (0.7 * i / totalAdjustDays));
+    }
+    const isAdjust = i <= totalAdjustDays && strategy !== 'arrive_fast';
+    days.push({ date: d, type: isAdjust ? 'adjusting' : 'destination', shiftHours: shift, label: isAdjust ? `Day ${i} at destination (adjusting)` : `Day ${i} at destination` });
+  }
+
+  // Return day
+  if (returnDate) {
+    days.push({ date: new Date(returnDate), type: 'travel', shiftHours: 0, label: 'Return travel day' });
+  }
+
+  return days;
+}
+
+function renderSchedule(days, homeIdx, destIdx, tzDiff) {
+  document.getElementById('outHomeTz').textContent = TIMEZONES[homeIdx].tz.split('/')[1].replace('_',' ');
+  document.getElementById('outDestTz').textContent = TIMEZONES[destIdx].tz.split('/')[1].replace('_',' ');
+
+  const container = document.getElementById('dayBlocks');
+  container.innerHTML = '';
+
+  const totalProgress = 100;
+
+  days.forEach((day, di) => {
+    const block = document.createElement('div');
+    block.className = 'day-block';
+    block.style.animationDelay = `${di * 0.06}s`;
+
+    const dateLabel = day.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const badgeClass = { 'pre-travel': 'badge-home', 'travel': 'badge-travel', 'adjusting': 'badge-adjust', 'destination': 'badge-dest' }[day.type];
+    const badgeText = { 'pre-travel': 'Pre-travel', 'travel': '✈ Travel', 'adjusting': '⟳ Adjusting', 'destination': '★ Destination' }[day.type];
+    const shiftMins = Math.round(day.shiftHours * 60);
+
+    let dosesHTML = '';
+    let doseCount = 0;
+    meds.forEach(med => {
+      med.times.forEach((baseMin) => {
+        doseCount++;
+        const adjustedMin = baseMin + shiftMins;
+        const shiftDisplay = shiftMins === 0 ? 'No shift' :
+          `${shiftMins > 0 ? '+' : ''}${Math.round(shiftMins / 60 * 10) / 10}h shift`;
+        const note = day.type === 'destination' ? 'Destination time' :
+          day.type === 'travel' ? 'Adjusted for travel' :
+          day.type === 'pre-travel' ? 'Begin adjusting' : 'Normal time';
+
+        dosesHTML += `
+          <div class="dose-row" style="border-left-color:${med.color}">
+            <div class="dose-num">#${doseCount}</div>
+            <div>
+              <div class="dose-med" style="color:${med.color}">${med.name}</div>
+              ${shiftMins !== 0 ? `<div class="dose-shift-indicator">${shiftDisplay}</div>` : ''}
+            </div>
+            <div>
+              <div class="dose-time" style="color:${med.color}">${formatMinutes(adjustedMin)}</div>
+              <div class="dose-note">${note}</div>
+            </div>
+            <div class="dose-note" style="text-align:right">Home: ${formatMinutes(baseMin)}</div>
+          </div>
+        `;
+      });
+    });
+
+    block.innerHTML = `
+      <div class="day-label">
+        <div class="day-number">${day.date.getDate()}</div>
+        <div class="day-info">
+          <div class="day-name">${dateLabel}</div>
+          <div style="margin-top:4px">${day.label}</div>
+        </div>
+        <span class="day-type-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="dose-rows">${dosesHTML}</div>
+    `;
+    container.appendChild(block);
+  });
+
+  // Animate progress bar
+  setTimeout(() => {
+    document.getElementById('progressFill').style.width = '100%';
+  }, 100);
+}
+
+function clearAll() {
+  meds = [];
+  renderMedList();
+  document.getElementById('scheduleOutput').style.display = 'none';
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────
+initSelects();
+setDefaultDate();
+
+// Pre-load a sample med
+document.getElementById('newMedName').value = 'Levothyroxine';
+document.getElementById('newMedTime').value = '07:00';
+document.getElementById('newMedFreq').value = '1';
+addMed();
+document.getElementById('newMedName').value = 'Metformin';
+document.getElementById('newMedTime').value = '08:00';
+document.getElementById('newMedFreq').value = '2';
+addMed();
+</script>
+</body>
+</html>
