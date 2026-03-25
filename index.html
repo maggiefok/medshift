@@ -2,789 +2,901 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MedShift — Timezone-Aware Medication Planner</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MedShift">
+<meta name="theme-color" content="#0a1628">
+<title>MedShift</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
   :root {
-    --navy: #0f1f35;
-    --navy-mid: #162844;
-    --navy-light: #1e3a5f;
-    --teal: #2a9d8f;
-    --teal-light: #52b5a8;
-    --amber: #e9c46a;
-    --amber-warm: #f4a261;
-    --coral: #e76f51;
-    --cream: #fdf8f0;
-    --cream-dim: #f0ead8;
-    --text-primary: #fdf8f0;
-    --text-muted: #8ca3b8;
-    --text-dim: #4d6a82;
-    --card-bg: rgba(30, 58, 95, 0.5);
-    --card-border: rgba(82, 181, 168, 0.15);
-    --glow: 0 0 30px rgba(42, 157, 143, 0.15);
+    --bg: #0a1628;
+    --surface: #111e35;
+    --surface2: #192a47;
+    --border: #1e3456;
+    --teal: #00c9b1;
+    --teal-dim: rgba(0,201,177,0.12);
+    --teal-mid: rgba(0,201,177,0.25);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --red: #ff5c5c;
+    --red-dim: rgba(255,92,92,0.12);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --text: #e8f0fe;
+    --muted: #6b84a8;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --tab-h: 68px;
+    --header-h: 60px;
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-  body {
+  html, body {
+    background: var(--bg);
+    color: var(--text);
     font-family: 'DM Sans', sans-serif;
-    background: var(--navy);
-    color: var(--text-primary);
-    min-height: 100vh;
-    background-image:
-      radial-gradient(ellipse at 20% 0%, rgba(42,157,143,0.12) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 100%, rgba(233,196,106,0.07) 0%, transparent 50%),
-      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232a9d8f' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
-  .app {
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 40px 20px 80px;
-  }
+  /* ── APP SHELL ── */
+  #app { display: flex; flex-direction: column; height: 100dvh; height: 100vh; }
 
-  /* Header */
-  .header {
+  header {
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .logo { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
+  .logo span { color: var(--teal); }
+  .header-date { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .pages { flex: 1; overflow: hidden; position: relative; }
+  .page {
+    position: absolute; inset: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 16px 16px calc(var(--tab-h) + 16px);
+    display: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page.active { display: block; }
+
+  /* ── BOTTOM TABS ── */
+  nav {
+    height: var(--tab-h);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-bottom: 48px;
-    padding-bottom: 28px;
-    border-bottom: 1px solid var(--card-border);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
   }
+  .tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; cursor: pointer; padding: 8px 4px;
+    color: var(--muted); transition: color 0.2s;
+    font-size: 11px; font-weight: 500;
+    background: none; border: none;
+  }
+  .tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; transition: stroke 0.2s; }
+  .tab.active { color: var(--teal); }
+  .tab.active svg { stroke: var(--teal); }
 
-  .logo-area h1 {
-    font-family: 'DM Serif Display', serif;
-    font-size: 2.4rem;
-    line-height: 1;
-    color: var(--cream);
-    letter-spacing: -0.02em;
+  /* ── CARDS & SECTIONS ── */
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin: 20px 0 10px;
   }
-  .logo-area h1 span { color: var(--teal); }
-  .logo-area p {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-top: 6px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-weight: 500;
-  }
+  .section-label:first-child { margin-top: 4px; }
 
-  .phase-badge {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--amber);
-    background: rgba(233,196,106,0.1);
-    border: 1px solid rgba(233,196,106,0.25);
-    padding: 6px 14px;
-    border-radius: 20px;
-    letter-spacing: 0.05em;
-  }
-
-  /* Cards */
   .card {
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 16px;
-    padding: 28px 32px;
-    margin-bottom: 20px;
-    backdrop-filter: blur(10px);
-    box-shadow: var(--glow);
-    transition: border-color 0.2s;
-  }
-  .card:hover { border-color: rgba(82, 181, 168, 0.3); }
-
-  .card-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 1.1rem;
-    color: var(--teal-light);
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .card-title .icon {
-    width: 28px; height: 28px;
-    background: rgba(42,157,143,0.15);
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
   }
 
-  /* Form grid */
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-  .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
-  .form-group { display: flex; flex-direction: column; gap: 6px; }
-  .form-group.full { grid-column: 1 / -1; }
+  /* ── TODAY PAGE ── */
+  .today-header { margin-bottom: 4px; }
+  .today-greeting { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .today-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
 
-  label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
+  .progress-bar-wrap { background: var(--surface2); border-radius: 99px; height: 6px; margin: 12px 0 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 99px; background: var(--teal); transition: width 0.4s ease; }
+  .progress-label { font-size: 12px; color: var(--muted); }
 
-  input, select {
-    background: rgba(15, 31, 53, 0.6);
-    border: 1px solid rgba(82, 181, 168, 0.2);
-    border-radius: 10px;
-    padding: 11px 14px;
-    color: var(--text-primary);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.92rem;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    outline: none;
-    width: 100%;
-    -webkit-appearance: none;
+  .dose-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border-color 0.2s, background 0.2s;
   }
-  input:focus, select:focus {
-    border-color: var(--teal);
-    box-shadow: 0 0 0 3px rgba(42,157,143,0.15);
+  .dose-card.taken {
+    border-color: rgba(74,222,128,0.3);
+    background: linear-gradient(135deg, var(--surface), rgba(74,222,128,0.04));
   }
-  select option { background: var(--navy-mid); }
+  .dose-card.skipped { opacity: 0.5; }
 
-  input[type="color"] {
-    padding: 4px 8px;
-    height: 42px;
-    cursor: pointer;
+  .dose-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--teal-dim); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
   }
+  .dose-card.taken .dose-icon { background: var(--green-dim); }
 
-  /* Meds list */
-  .med-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .dose-info { flex: 1; min-width: 0; }
+  .dose-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dose-time { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .dose-taken-time { font-size: 11px; color: var(--green); margin-top: 2px; }
+
+  .dose-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-take {
+    background: var(--teal); color: #0a1628; border: none; border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-take:active { transform: scale(0.95); opacity: 0.85; }
+  .btn-take.taken-btn { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+  .btn-skip {
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; font-size: 13px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: opacity 0.2s;
+  }
+  .btn-skip:active { opacity: 0.7; }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px; color: var(--muted);
+  }
+  .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.5; }
+  .empty-state .link-btn { color: var(--teal); background: none; border: none; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; text-decoration: underline; margin-top: 8px; display: block; margin: 8px auto 0; }
+
+  /* ── MEDS PAGE ── */
   .med-item {
-    display: grid;
-    grid-template-columns: 1fr 120px 110px 42px;
-    gap: 10px;
-    align-items: center;
-    background: rgba(15, 31, 53, 0.4);
-    border: 1px solid rgba(82,181,168,0.1);
-    border-radius: 10px;
-    padding: 10px 14px;
-    transition: border-color 0.2s;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
   }
-  .med-item:hover { border-color: rgba(82,181,168,0.25); }
-
-  .med-name-display {
-    font-weight: 500;
-    font-size: 0.9rem;
-    color: var(--cream);
+  .med-emoji { font-size: 22px; width: 36px; text-align: center; flex-shrink: 0; }
+  .med-info { flex: 1; min-width: 0; }
+  .med-name { font-size: 15px; font-weight: 500; }
+  .med-detail { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .med-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-icon {
+    width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface2); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background 0.2s, border-color 0.2s;
   }
-  .med-time-display {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.85rem;
-    color: var(--amber);
-  }
-  .med-freq {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    background: rgba(82,181,168,0.08);
-    padding: 3px 8px;
-    border-radius: 20px;
-    text-align: center;
-  }
-
-  .btn-remove {
-    background: rgba(231,111,81,0.1);
-    border: 1px solid rgba(231,111,81,0.2);
-    border-radius: 8px;
-    color: var(--coral);
-    cursor: pointer;
-    width: 34px; height: 34px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1rem;
-    transition: all 0.2s;
-  }
-  .btn-remove:hover { background: rgba(231,111,81,0.2); }
+  .btn-icon:active { background: var(--border); }
+  .btn-icon svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; }
+  .btn-icon.danger:active { background: var(--red-dim); border-color: var(--red); }
+  .btn-icon.danger:active svg { stroke: var(--red); }
 
   /* Add med form */
   .add-med-form {
-    display: grid;
-    grid-template-columns: 1fr 120px 110px auto;
-    gap: 10px;
-    align-items: end;
-  }
-
-  /* Buttons */
-  .btn {
-    padding: 12px 22px;
-    border-radius: 10px;
-    border: none;
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
-    font-size: 0.88rem;
-    transition: all 0.2s;
-    letter-spacing: 0.02em;
-  }
-  .btn-primary {
-    background: var(--teal);
-    color: var(--navy);
-  }
-  .btn-primary:hover { background: var(--teal-light); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(42,157,143,0.3); }
-
-  .btn-secondary {
-    background: rgba(42,157,143,0.12);
-    border: 1px solid rgba(42,157,143,0.3);
-    color: var(--teal-light);
-  }
-  .btn-secondary:hover { background: rgba(42,157,143,0.2); }
-
-  .btn-amber {
-    background: var(--amber);
-    color: var(--navy);
-  }
-  .btn-amber:hover { background: #f0ce7a; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(233,196,106,0.3); }
-
-  .btn-icon { padding: 11px 14px; }
-
-  /* Separator */
-  .sep {
-    display: flex; align-items: center; gap: 12px;
-    margin: 6px 0;
-    color: var(--text-dim);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .sep::before, .sep::after {
-    content: ''; flex: 1;
-    height: 1px; background: var(--card-border);
-  }
-
-  /* Schedule output */
-  .schedule-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 24px;
-  }
-
-  .tz-arrow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.85rem;
-  }
-  .tz-tag {
-    background: rgba(42,157,143,0.1);
-    border: 1px solid rgba(42,157,143,0.25);
-    padding: 6px 12px;
-    border-radius: 8px;
-    color: var(--teal-light);
-  }
-  .tz-tag.dest { background: rgba(233,196,106,0.1); border-color: rgba(233,196,106,0.25); color: var(--amber); }
-  .arrow-icon { color: var(--text-dim); }
-
-  /* Day rows */
-  .day-block {
-    margin-bottom: 20px;
-    animation: fadeSlideUp 0.4s ease both;
-  }
-  @keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .day-label {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
     margin-bottom: 10px;
   }
-  .day-number {
-    font-family: 'DM Serif Display', serif;
-    font-size: 1.6rem;
-    color: var(--cream);
-    line-height: 1;
+  .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .form-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .form-group input, .form-group select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+    width: 100%; appearance: none; -webkit-appearance: none;
   }
-  .day-info { flex: 1; }
-  .day-name { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  .day-type-badge {
-    font-size: 0.7rem;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-  .badge-home { background: rgba(42,157,143,0.12); color: var(--teal-light); }
-  .badge-travel { background: rgba(244,162,97,0.15); color: var(--amber-warm); }
-  .badge-dest { background: rgba(233,196,106,0.12); color: var(--amber); }
-  .badge-adjust { background: rgba(231,111,81,0.1); color: #f4a27a; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--teal); }
+  .form-group input::placeholder { color: var(--muted); }
 
-  .dose-rows { display: flex; flex-direction: column; gap: 8px; }
-  .dose-row {
-    display: grid;
-    grid-template-columns: 32px 1fr 160px 120px;
-    gap: 10px;
-    align-items: center;
-    padding: 12px 16px;
-    background: rgba(15, 31, 53, 0.5);
-    border: 1px solid rgba(82,181,168,0.1);
-    border-radius: 10px;
-    border-left: 3px solid;
+  .emoji-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .emoji-opt {
+    width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--surface2); font-size: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
   }
+  .emoji-opt.selected { border-color: var(--teal); background: var(--teal-dim); }
 
-  .dose-num {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.7rem;
-    color: var(--text-dim);
-    text-align: center;
+  .btn-primary {
+    background: var(--teal); color: #0a1628; border: none; border-radius: var(--radius-sm);
+    padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; width: 100%; transition: opacity 0.2s;
   }
-  .dose-med { font-size: 0.9rem; font-weight: 500; }
-  .dose-time {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.88rem;
-    font-weight: 500;
-    text-align: right;
-  }
-  .dose-note { font-size: 0.72rem; color: var(--text-muted); text-align: right; font-style: italic; }
+  .btn-primary:active { opacity: 0.8; }
 
-  .dose-shift-indicator {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.68rem;
-    color: var(--amber-warm);
-    opacity: 0.8;
-    margin-top: 2px;
+  .btn-secondary {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px; font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; width: 100%; transition: background 0.2s;
   }
+  .btn-secondary:active { background: var(--border); }
 
-  /* Progress bar */
-  .tz-progress {
-    height: 3px;
-    background: rgba(82,181,168,0.1);
-    border-radius: 2px;
-    margin-bottom: 24px;
-    overflow: hidden;
-  }
-  .tz-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--teal), var(--amber));
-    border-radius: 2px;
-    transition: width 0.5s ease;
-  }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row > * { flex: 1; }
 
-  /* Empty state */
-  .empty-state {
-    text-align: center;
-    padding: 48px 24px;
-    color: var(--text-muted);
+  /* ── TRAVEL PAGE ── */
+  .input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .input-group label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .input-group select, .input-group input {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 11px 12px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s; width: 100%;
+    appearance: none; -webkit-appearance: none;
   }
-  .empty-state .big-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5; }
-  .empty-state p { font-size: 0.88rem; line-height: 1.6; }
+  .input-group select:focus, .input-group input:focus { border-color: var(--teal); }
 
-  /* Disclaimer */
+  .strategy-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .strategy-opt {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+  }
+  .strategy-opt.selected { border-color: var(--teal); background: var(--teal-dim); }
+  .strategy-opt .s-title { font-size: 14px; font-weight: 500; }
+  .strategy-opt .s-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .schedule-day { margin-bottom: 14px; }
+  .day-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    padding: 8px 12px; background: var(--surface2); border-radius: var(--radius-sm);
+  }
+  .day-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+  .day-label { font-size: 13px; font-weight: 600; flex: 1; }
+  .day-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .schedule-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); margin-bottom: 6px;
+  }
+  .sched-emoji { font-size: 16px; width: 24px; text-align: center; }
+  .sched-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .sched-time { font-size: 12px; color: var(--teal); font-family: 'DM Mono', monospace; }
+  .sched-orig { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-left: 6px; }
+
+  /* ── HISTORY PAGE ── */
+  .history-day { margin-bottom: 20px; }
+  .history-date { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .history-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); margin-bottom: 6px;
+  }
+  .hist-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .hist-dot.taken { background: var(--green); }
+  .hist-dot.skipped { background: var(--red); }
+  .hist-name { flex: 1; font-size: 13px; }
+  .hist-time { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .hist-status { font-size: 11px; font-weight: 600; }
+  .hist-status.taken { color: var(--green); }
+  .hist-status.skipped { color: var(--red); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 100; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0; padding: 20px; width: 100%; max-width: 500px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 16px; }
+  .modal-title { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: calc(var(--tab-h) + 16px); left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); border: 1px solid var(--teal); border-radius: 99px;
+    padding: 10px 20px; font-size: 13px; font-weight: 500; white-space: nowrap;
+    opacity: 0; transition: opacity 0.2s, transform 0.2s; z-index: 200;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── INSTALL BANNER ── */
+  .install-banner {
+    background: var(--teal-dim); border: 1px solid rgba(0,201,177,0.3);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  }
+  .install-banner p { flex: 1; font-size: 13px; line-height: 1.4; }
+  .install-banner p strong { color: var(--teal); }
+  .install-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0; line-height: 1; }
+
+  /* select arrow */
+  .select-wrap { position: relative; }
+  .select-wrap::after { content: '▾'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 12px; }
+
   .disclaimer {
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    text-align: center;
-    margin-top: 32px;
-    line-height: 1.7;
-    border-top: 1px solid var(--card-border);
-    padding-top: 20px;
-  }
-  .disclaimer strong { color: var(--text-muted); }
-
-  /* Responsive */
-  @media (max-width: 640px) {
-    .form-grid { grid-template-columns: 1fr; }
-    .form-grid.three { grid-template-columns: 1fr 1fr; }
-    .add-med-form { grid-template-columns: 1fr 1fr; }
-    .dose-row { grid-template-columns: 24px 1fr; }
-    .dose-time, .dose-note { display: none; }
-    .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    font-size: 11px; color: var(--muted); line-height: 1.5;
+    border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px;
   }
 
-  .actions-row {
-    display: flex; gap: 12px; flex-wrap: wrap;
-    margin-top: 20px;
-  }
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 </style>
 </head>
 <body>
-<div class="app">
+<div id="app">
+  <header>
+    <div class="logo">Med<span>Shift</span></div>
+    <div class="header-date" id="headerDate"></div>
+  </header>
 
-  <!-- Header -->
-  <div class="header">
-    <div class="logo-area">
-      <h1>Med<span>Shift</span></h1>
-      <p>Timezone-aware medication planner</p>
+  <div class="pages">
+    <!-- TODAY -->
+    <div class="page active" id="page-today">
+      <div class="today-header">
+        <div class="today-greeting" id="todayGreeting">Good morning</div>
+        <div class="today-sub" id="todaySub">Here's your schedule for today.</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-label" id="progressLabel">0 of 0 doses taken</div>
+
+      <div class="section-label">Today's Doses</div>
+      <div id="todayList"></div>
+      <p class="disclaimer" style="margin-top:8px">⚠️ MedShift does not provide medical advice. Always consult your healthcare provider before changing medication timing.</p>
     </div>
-    <div class="phase-badge">✦ Travel Health Tool</div>
-  </div>
 
-  <!-- Step 1: Trip Setup -->
-  <div class="card">
-    <div class="card-title"><div class="icon">✈</div> Trip Details</div>
-    <div class="form-grid">
-      <div class="form-group">
-        <label>Home Timezone</label>
-        <select id="homeTz"></select>
-      </div>
-      <div class="form-group">
-        <label>Destination Timezone</label>
-        <select id="destTz"></select>
-      </div>
-      <div class="form-group">
-        <label>Departure Date</label>
-        <input type="date" id="departDate">
-      </div>
-      <div class="form-group">
-        <label>Return Date (optional)</label>
-        <input type="date" id="returnDate">
-      </div>
-      <div class="form-group full">
-        <label>Adjustment Strategy</label>
-        <select id="strategy">
-          <option value="gradual">Gradual — shift a little each dose (gentlest)</option>
-          <option value="travel_day">Travel-day shift — adjust most on travel day</option>
-          <option value="arrive_fast">Arrive & adapt — reach destination time by arrival</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- Step 2: Medications -->
-  <div class="card">
-    <div class="card-title"><div class="icon">💊</div> Medications</div>
-
-    <div class="med-list" id="medList"></div>
-
-    <div class="sep">Add medication</div>
-
-    <div class="add-med-form">
-      <div class="form-group">
-        <label>Medication name</label>
-        <input type="text" id="newMedName" placeholder="e.g. Levothyroxine">
-      </div>
-      <div class="form-group">
-        <label>Home dose time</label>
-        <input type="time" id="newMedTime" value="08:00">
-      </div>
-      <div class="form-group">
-        <label>Frequency</label>
-        <select id="newMedFreq">
-          <option value="1">Once daily</option>
-          <option value="2">Twice daily</option>
-          <option value="3">Three times</option>
-          <option value="4">Four times</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>&nbsp;</label>
-        <button class="btn btn-secondary btn-icon" onclick="addMed()">＋ Add</button>
+    <!-- MEDS -->
+    <div class="page" id="page-meds">
+      <div class="section-label" style="margin-top:4px">My Medications</div>
+      <div id="medList"></div>
+      <div class="section-label">Add New</div>
+      <div class="add-med-form">
+        <div class="form-group" style="margin-bottom:10px">
+          <label>Name</label>
+          <input type="text" id="medName" placeholder="e.g. Metformin 500mg">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Time</label>
+            <input type="time" id="medTime">
+          </div>
+          <div class="form-group">
+            <label>Frequency</label>
+            <div class="select-wrap">
+              <select id="medFreq">
+                <option value="daily">Daily</option>
+                <option value="twice">Twice daily</option>
+                <option value="three">Three times daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="asneeded">As needed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label>Icon</label>
+          <div class="emoji-picker" id="emojiPicker"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label>Notes (optional)</label>
+          <input type="text" id="medNotes" placeholder="e.g. Take with food">
+        </div>
+        <button class="btn-primary" onclick="addMed()">Add Medication</button>
       </div>
     </div>
-  </div>
 
-  <!-- Generate -->
-  <div class="actions-row">
-    <button class="btn btn-amber" onclick="generateSchedule()">Generate Schedule →</button>
-    <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
-  </div>
-
-  <!-- Output -->
-  <div id="scheduleOutput" style="margin-top: 32px; display:none;">
-
-    <div class="card">
-      <div class="schedule-header">
-        <div class="card-title" style="margin-bottom:0"><div class="icon">📋</div> Adjustment Schedule</div>
-        <div class="tz-arrow">
-          <div class="tz-tag" id="outHomeTz"></div>
-          <div class="arrow-icon">→</div>
-          <div class="tz-tag dest" id="outDestTz"></div>
+    <!-- TRAVEL -->
+    <div class="page" id="page-travel">
+      <div id="installBanner" class="install-banner" style="display:none">
+        <div>📱</div>
+        <p><strong>Add to Home Screen</strong> for the best experience. Tap the share icon then "Add to Home Screen".</p>
+        <button class="install-close" onclick="document.getElementById('installBanner').style.display='none'">✕</button>
+      </div>
+      <div class="section-label" style="margin-top:4px">Trip Setup</div>
+      <div class="card">
+        <div class="input-group">
+          <label>Home Timezone</label>
+          <div class="select-wrap"><select id="tzHome"></select></div>
+        </div>
+        <div class="input-group">
+          <label>Destination Timezone</label>
+          <div class="select-wrap"><select id="tzDest"></select></div>
+        </div>
+        <div class="form-row">
+          <div class="input-group" style="flex:1">
+            <label>Departure</label>
+            <input type="date" id="depDate">
+          </div>
+          <div class="input-group" style="flex:1">
+            <label>Return</label>
+            <input type="date" id="retDate">
+          </div>
         </div>
       </div>
-
-      <div class="tz-progress">
-        <div class="tz-progress-fill" id="progressFill" style="width:0%"></div>
-      </div>
-
-      <div id="dayBlocks"></div>
+      <div class="section-label">Adjustment Strategy</div>
+      <div class="strategy-grid" id="strategyGrid"></div>
+      <button class="btn-primary" onclick="generateSchedule()" style="margin-bottom:16px">Generate Schedule</button>
+      <div id="scheduleOutput"></div>
     </div>
 
-    <p class="disclaimer">
-      <strong>⚠ Medical disclaimer:</strong> MedShift provides scheduling guidance only and is not medical advice.<br>
-      Always consult your doctor or pharmacist before adjusting timing of any prescription medication.<br>
-      Some medications (insulin, seizure meds, etc.) require special care — professional guidance is essential.
-    </p>
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="section-label" style="margin-top:4px">Dose History</div>
+      <div id="historyList"></div>
+    </div>
   </div>
 
+  <nav>
+    <button class="tab active" onclick="switchTab('today',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Today
+    </button>
+    <button class="tab" onclick="switchTab('meds',this)">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M9 9h6M12 6v6"/></svg>
+      Meds
+    </button>
+    <button class="tab" onclick="switchTab('travel',this)">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Travel
+    </button>
+    <button class="tab" onclick="switchTab('history',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      History
+    </button>
+  </nav>
 </div>
 
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-// ─── Timezone data ───────────────────────────────────────────────
-const TIMEZONES = [
-  { label: "Pacific Time (US/CA) — UTC−8/−7", tz: "America/Los_Angeles", offset: -8 },
-  { label: "Mountain Time (US/CA) — UTC−7/−6", tz: "America/Denver", offset: -7 },
-  { label: "Central Time (US/CA) — UTC−6/−5", tz: "America/Chicago", offset: -6 },
-  { label: "Eastern Time (US/CA) — UTC−5/−4", tz: "America/New_York", offset: -5 },
-  { label: "Atlantic Time — UTC−4/−3", tz: "America/Halifax", offset: -4 },
-  { label: "Brasília Time — UTC−3", tz: "America/Sao_Paulo", offset: -3 },
-  { label: "Azores — UTC−1", tz: "Atlantic/Azores", offset: -1 },
-  { label: "UTC / London — UTC+0", tz: "Europe/London", offset: 0 },
-  { label: "Central European — UTC+1", tz: "Europe/Paris", offset: 1 },
-  { label: "Eastern European — UTC+2", tz: "Europe/Athens", offset: 2 },
-  { label: "Moscow / East Africa — UTC+3", tz: "Europe/Moscow", offset: 3 },
-  { label: "Gulf Standard — UTC+4", tz: "Asia/Dubai", offset: 4 },
-  { label: "Pakistan — UTC+5", tz: "Asia/Karachi", offset: 5 },
-  { label: "India — UTC+5:30", tz: "Asia/Kolkata", offset: 5.5 },
-  { label: "Bangladesh — UTC+6", tz: "Asia/Dhaka", offset: 6 },
-  { label: "Indochina — UTC+7", tz: "Asia/Bangkok", offset: 7 },
-  { label: "China / Singapore — UTC+8", tz: "Asia/Shanghai", offset: 8 },
-  { label: "Japan / Korea — UTC+9", tz: "Asia/Tokyo", offset: 9 },
-  { label: "Eastern Australia — UTC+10", tz: "Australia/Sydney", offset: 10 },
-  { label: "New Zealand — UTC+12", tz: "Pacific/Auckland", offset: 12 },
-];
+// ── STATE ──────────────────────────────────────────────────────
+const EMOJIS = ['💊','🩺','💉','🌡️','🧴','🫀','🫁','🌿','⚡','🔵','🟢','🟡'];
+let selectedEmoji = '💊';
+const todayKey = () => new Date().toISOString().slice(0,10);
 
-// ─── State ───────────────────────────────────────────────────────
-let meds = [];
-const COLORS = ["#2a9d8f","#e9c46a","#f4a261","#52b5a8","#e76f51","#8ecae6","#a8dadc","#ffd166"];
+// Storage helpers
+const load = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-// ─── Init ─────────────────────────────────────────────────────────
-function initSelects() {
-  const home = document.getElementById('homeTz');
-  const dest = document.getElementById('destTz');
-  TIMEZONES.forEach((tz, i) => {
-    const optH = new Option(tz.label, i);
-    const optD = new Option(tz.label, i);
-    home.add(optH);
-    dest.add(optD);
-  });
-  // Default: Pacific home, Tokyo dest
-  home.value = 0;
-  dest.value = 18;
-}
+let meds = load('ms_meds', []);
+let logs = load('ms_logs', {}); // { "2025-01-01": [{medId, name, time, status, takenAt}] }
 
-function setDefaultDate() {
+// ── INIT ──────────────────────────────────────────────────────
+function init() {
+  updateHeaderDate();
+  buildEmojiPicker();
+  populateTimezones();
+  renderToday();
+  renderMeds();
+  renderHistory();
+  checkInstallPrompt();
+  // Set default dates
   const today = new Date();
-  const fmt = d => d.toISOString().split('T')[0];
-  document.getElementById('departDate').value = fmt(new Date(today.getTime() + 3 * 86400000));
-  document.getElementById('returnDate').value = fmt(new Date(today.getTime() + 17 * 86400000));
+  document.getElementById('depDate').value = today.toISOString().slice(0,10);
+  const ret = new Date(today); ret.setDate(ret.getDate()+7);
+  document.getElementById('retDate').value = ret.toISOString().slice(0,10);
+  // Default time for new med
+  document.getElementById('medTime').value = '08:00';
+  // Strategy grid
+  renderStrategyGrid();
 }
 
-// ─── Medications ──────────────────────────────────────────────────
-function addMed() {
-  const name = document.getElementById('newMedName').value.trim();
-  const time = document.getElementById('newMedTime').value;
-  const freq = parseInt(document.getElementById('newMedFreq').value);
-  if (!name) { document.getElementById('newMedName').focus(); return; }
-
-  // Generate times based on frequency
-  const times = [];
-  const [h, m] = time.split(':').map(Number);
-  const interval = 24 / freq;
-  for (let i = 0; i < freq; i++) {
-    const totalMin = (h * 60 + m + Math.round(i * interval * 60)) % (24 * 60);
-    times.push(totalMin);
-  }
-
-  const color = COLORS[meds.length % COLORS.length];
-  meds.push({ id: Date.now(), name, times, freq, color });
-  renderMedList();
-  document.getElementById('newMedName').value = '';
+function updateHeaderDate() {
+  const now = new Date();
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  const h = now.getHours();
+  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('todayGreeting').textContent = greet;
 }
 
-function removeMed(id) {
-  meds = meds.filter(m => m.id !== id);
-  renderMedList();
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  el.classList.add('active');
+  if (page === 'today') renderToday();
+  if (page === 'history') renderHistory();
 }
 
-function formatMinutes(totalMin) {
-  const h = Math.floor(((totalMin % (24*60)) + 24*60) % (24*60) / 60);
-  const m = ((totalMin % (24*60)) + 24*60) % (24*60) % 60;
-  const period = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 || 12;
-  return `${h12}:${String(m).padStart(2,'0')} ${period}`;
-}
+// ── TODAY ──────────────────────────────────────────────────────
+function renderToday() {
+  const key = todayKey();
+  const todayLog = logs[key] || [];
+  const list = document.getElementById('todayList');
 
-function renderMedList() {
-  const list = document.getElementById('medList');
-  if (meds.length === 0) {
-    list.innerHTML = `
-      <div class="empty-state">
-        <div class="big-icon">💊</div>
-        <p>No medications added yet.<br>Add your first medication below.</p>
-      </div>`;
+  // Build today's dose list from meds
+  const doses = meds.filter(m => m.frequency !== 'asneeded').flatMap(m => {
+    const times = getTimesForFreq(m.frequency, m.time);
+    return times.map(t => ({ ...m, scheduledTime: t }));
+  });
+
+  // Sort by time
+  doses.sort((a,b) => a.scheduledTime.localeCompare(b.scheduledTime));
+
+  const takenCount = todayLog.filter(l => l.status === 'taken').length;
+  const total = doses.length;
+  document.getElementById('progressFill').style.width = total ? (takenCount/total*100)+'%' : '0%';
+  document.getElementById('progressLabel').textContent = `${takenCount} of ${total} doses taken`;
+
+  const sub = total === 0 ? 'Add medications to get started.' : takenCount === total && total > 0 ? '✓ All done for today!' : `${total - takenCount} remaining`;
+  document.getElementById('todaySub').textContent = sub;
+
+  if (doses.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">💊</div><p>No medications scheduled.<br>Add your meds to track your doses.</p><button class="link-btn" onclick="document.querySelectorAll('.tab')[1].click()">Add medications →</button></div>`;
     return;
   }
+
   list.innerHTML = '';
-  meds.forEach(med => {
-    const freqLabel = ['','Once daily','Twice daily','Three times daily','Four times daily'][med.freq];
-    const timeStr = med.times.map(formatMinutes).join(', ');
-    const item = document.createElement('div');
-    item.className = 'med-item';
-    item.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px">
-        <div style="width:10px;height:10px;border-radius:50%;background:${med.color};flex-shrink:0"></div>
-        <div class="med-name-display">${med.name}</div>
+  doses.forEach(med => {
+    const logEntry = todayLog.find(l => l.medId === med.id && l.scheduledTime === med.scheduledTime);
+    const taken = logEntry?.status === 'taken';
+    const skipped = logEntry?.status === 'skipped';
+    const card = document.createElement('div');
+    card.className = `dose-card${taken?' taken':''}${skipped?' skipped':''}`;
+    card.innerHTML = `
+      <div class="dose-icon">${med.emoji}</div>
+      <div class="dose-info">
+        <div class="dose-name">${med.name}</div>
+        <div class="dose-time">${fmt12(med.scheduledTime)}${med.notes ? ' · ' + med.notes : ''}</div>
+        ${taken ? `<div class="dose-taken-time">✓ Taken at ${logEntry.takenAt}</div>` : ''}
+        ${skipped ? `<div style="font-size:11px;color:var(--red);margin-top:2px">Skipped</div>` : ''}
       </div>
-      <div class="med-time-display">${timeStr}</div>
-      <div class="med-freq">${freqLabel}</div>
-      <button class="btn-remove" onclick="removeMed(${med.id})">✕</button>
+      <div class="dose-actions">
+        ${!taken && !skipped ? `<button class="btn-take" onclick="logDose('${med.id}','${med.scheduledTime}','taken')">Take</button>
+        <button class="btn-skip" onclick="logDose('${med.id}','${med.scheduledTime}','skipped')">Skip</button>` : ''}
+        ${taken ? `<button class="btn-take taken-btn">✓ Done</button>` : ''}
+        ${skipped ? `<button class="btn-take" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border);font-size:12px" onclick="undoLog('${med.id}','${med.scheduledTime}')">Undo</button>` : ''}
+      </div>
     `;
-    list.appendChild(item);
+    list.appendChild(card);
   });
 }
 
-// ─── Schedule generation ──────────────────────────────────────────
-function generateSchedule() {
-  if (meds.length === 0) { alert('Please add at least one medication first.'); return; }
-  const departStr = document.getElementById('departDate').value;
-  if (!departStr) { alert('Please set a departure date.'); return; }
-
-  const homeIdx = parseInt(document.getElementById('homeTz').value);
-  const destIdx = parseInt(document.getElementById('destTz').value);
-  const strategy = document.getElementById('strategy').value;
-  const returnStr = document.getElementById('returnDate').value;
-
-  const homeOffset = TIMEZONES[homeIdx].offset;
-  const destOffset = TIMEZONES[destIdx].offset;
-  const tzDiff = destOffset - homeOffset; // hours to shift
-
-  // Days: 3 pre-travel + travel + days at dest + return day
-  const departDate = new Date(departStr + 'T12:00:00');
-  const returnDate = returnStr ? new Date(returnStr + 'T12:00:00') : null;
-
-  const days = buildDays(departDate, returnDate, tzDiff, strategy);
-
-  renderSchedule(days, homeIdx, destIdx, tzDiff);
-  document.getElementById('scheduleOutput').style.display = 'block';
-  document.getElementById('scheduleOutput').scrollIntoView({ behavior: 'smooth', block: 'start' });
+function getTimesForFreq(freq, baseTime) {
+  if (freq === 'daily' || freq === 'weekly') return [baseTime];
+  if (freq === 'twice') {
+    const [h,m] = baseTime.split(':').map(Number);
+    const h2 = (h + 12) % 24;
+    return [baseTime, `${String(h2).padStart(2,'0')}:${String(m).padStart(2,'0')}`];
+  }
+  if (freq === 'three') {
+    const [h,m] = baseTime.split(':').map(Number);
+    return [baseTime, `${String((h+8)%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`, `${String((h+16)%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`];
+  }
+  return [baseTime];
 }
 
-function buildDays(departDate, returnDate, tzDiff, strategy) {
-  const days = [];
-  const totalAdjustDays = Math.abs(tzDiff) <= 3 ? 2 : Math.abs(tzDiff) <= 6 ? 3 : 5;
-  const direction = Math.sign(tzDiff);
-
-  // Pre-travel days (2 days before departure for gradual strategy)
-  const preTravelCount = strategy === 'gradual' ? 2 : 0;
-  for (let i = preTravelCount; i > 0; i--) {
-    const d = new Date(departDate);
-    d.setDate(d.getDate() - i);
-    const progress = strategy === 'gradual' ? (preTravelCount - i + 1) / (preTravelCount + totalAdjustDays + 1) : 0;
-    days.push({ date: d, type: 'pre-travel', shiftHours: direction * Math.abs(tzDiff) * progress, label: 'Pre-travel prep' });
-  }
-
-  // Travel day
-  days.push({ date: new Date(departDate), type: 'travel', shiftHours: strategy === 'travel_day' ? tzDiff * 0.7 : strategy === 'arrive_fast' ? tzDiff : tzDiff * 0.3, label: 'Travel day' });
-
-  // Destination days
-  const daysAtDest = returnDate ? Math.max(1, Math.round((returnDate - departDate) / 86400000) - 1) : 7;
-  const destDays = Math.min(daysAtDest, totalAdjustDays + 2);
-  for (let i = 1; i <= Math.max(daysAtDest, 1); i++) {
-    const d = new Date(departDate);
-    d.setDate(d.getDate() + i);
-    if (returnDate && d >= returnDate) break;
-    let shift = tzDiff;
-    if (i <= totalAdjustDays && strategy === 'gradual') {
-      shift = tzDiff * (0.3 + (0.7 * i / totalAdjustDays));
-    }
-    const isAdjust = i <= totalAdjustDays && strategy !== 'arrive_fast';
-    days.push({ date: d, type: isAdjust ? 'adjusting' : 'destination', shiftHours: shift, label: isAdjust ? `Day ${i} at destination (adjusting)` : `Day ${i} at destination` });
-  }
-
-  // Return day
-  if (returnDate) {
-    days.push({ date: new Date(returnDate), type: 'travel', shiftHours: 0, label: 'Return travel day' });
-  }
-
-  return days;
+function logDose(medId, scheduledTime, status) {
+  const key = todayKey();
+  if (!logs[key]) logs[key] = [];
+  // Remove existing entry
+  logs[key] = logs[key].filter(l => !(l.medId === medId && l.scheduledTime === scheduledTime));
+  const med = meds.find(m => m.id === medId);
+  const now = new Date();
+  logs[key].push({
+    medId, scheduledTime, status,
+    name: med?.name || '',
+    emoji: med?.emoji || '💊',
+    takenAt: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
+  });
+  save('ms_logs', logs);
+  renderToday();
+  showToast(status === 'taken' ? '✓ Logged as taken' : 'Skipped');
 }
 
-function renderSchedule(days, homeIdx, destIdx, tzDiff) {
-  document.getElementById('outHomeTz').textContent = TIMEZONES[homeIdx].tz.split('/')[1].replace('_',' ');
-  document.getElementById('outDestTz').textContent = TIMEZONES[destIdx].tz.split('/')[1].replace('_',' ');
+function undoLog(medId, scheduledTime) {
+  const key = todayKey();
+  if (!logs[key]) return;
+  logs[key] = logs[key].filter(l => !(l.medId === medId && l.scheduledTime === scheduledTime));
+  save('ms_logs', logs);
+  renderToday();
+  showToast('Entry removed');
+}
 
-  const container = document.getElementById('dayBlocks');
-  container.innerHTML = '';
-
-  const totalProgress = 100;
-
-  days.forEach((day, di) => {
-    const block = document.createElement('div');
-    block.className = 'day-block';
-    block.style.animationDelay = `${di * 0.06}s`;
-
-    const dateLabel = day.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    const badgeClass = { 'pre-travel': 'badge-home', 'travel': 'badge-travel', 'adjusting': 'badge-adjust', 'destination': 'badge-dest' }[day.type];
-    const badgeText = { 'pre-travel': 'Pre-travel', 'travel': '✈ Travel', 'adjusting': '⟳ Adjusting', 'destination': '★ Destination' }[day.type];
-    const shiftMins = Math.round(day.shiftHours * 60);
-
-    let dosesHTML = '';
-    let doseCount = 0;
-    meds.forEach(med => {
-      med.times.forEach((baseMin) => {
-        doseCount++;
-        const adjustedMin = baseMin + shiftMins;
-        const shiftDisplay = shiftMins === 0 ? 'No shift' :
-          `${shiftMins > 0 ? '+' : ''}${Math.round(shiftMins / 60 * 10) / 10}h shift`;
-        const note = day.type === 'destination' ? 'Destination time' :
-          day.type === 'travel' ? 'Adjusted for travel' :
-          day.type === 'pre-travel' ? 'Begin adjusting' : 'Normal time';
-
-        dosesHTML += `
-          <div class="dose-row" style="border-left-color:${med.color}">
-            <div class="dose-num">#${doseCount}</div>
-            <div>
-              <div class="dose-med" style="color:${med.color}">${med.name}</div>
-              ${shiftMins !== 0 ? `<div class="dose-shift-indicator">${shiftDisplay}</div>` : ''}
-            </div>
-            <div>
-              <div class="dose-time" style="color:${med.color}">${formatMinutes(adjustedMin)}</div>
-              <div class="dose-note">${note}</div>
-            </div>
-            <div class="dose-note" style="text-align:right">Home: ${formatMinutes(baseMin)}</div>
-          </div>
-        `;
-      });
-    });
-
-    block.innerHTML = `
-      <div class="day-label">
-        <div class="day-number">${day.date.getDate()}</div>
-        <div class="day-info">
-          <div class="day-name">${dateLabel}</div>
-          <div style="margin-top:4px">${day.label}</div>
+// ── MEDS ──────────────────────────────────────────────────────
+function renderMeds() {
+  const list = document.getElementById('medList');
+  if (meds.length === 0) {
+    list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;padding:20px">No medications saved yet.</div>`;
+    return;
+  }
+  list.innerHTML = meds.map(m => `
+    <div class="med-item">
+      <div class="med-emoji">${m.emoji}</div>
+      <div class="med-info">
+        <div class="med-name">${m.name}</div>
+        <div class="med-detail">${fmt12(m.time)} · ${freqLabel(m.frequency)}${m.notes ? ' · ' + m.notes : ''}</div>
+      </div>
+      <div class="med-actions">
+        <div class="btn-icon danger" onclick="deleteMed('${m.id}')">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
         </div>
-        <span class="day-type-badge ${badgeClass}">${badgeText}</span>
       </div>
-      <div class="dose-rows">${dosesHTML}</div>
-    `;
-    container.appendChild(block);
+    </div>
+  `).join('');
+}
+
+function addMed() {
+  const name = document.getElementById('medName').value.trim();
+  const time = document.getElementById('medTime').value;
+  const freq = document.getElementById('medFreq').value;
+  const notes = document.getElementById('medNotes').value.trim();
+  if (!name) { showToast('Please enter a name'); return; }
+  if (!time) { showToast('Please set a time'); return; }
+  const med = { id: Date.now().toString(), name, time, frequency: freq, notes, emoji: selectedEmoji };
+  meds.push(med);
+  save('ms_meds', meds);
+  renderMeds();
+  renderToday();
+  document.getElementById('medName').value = '';
+  document.getElementById('medNotes').value = '';
+  document.getElementById('medTime').value = '08:00';
+  showToast('Medication saved ✓');
+}
+
+function deleteMed(id) {
+  meds = meds.filter(m => m.id !== id);
+  save('ms_meds', meds);
+  renderMeds();
+  renderToday();
+  showToast('Removed');
+}
+
+function freqLabel(f) {
+  return {daily:'Daily',twice:'Twice daily',three:'3x daily',weekly:'Weekly',asneeded:'As needed'}[f]||f;
+}
+
+function buildEmojiPicker() {
+  const el = document.getElementById('emojiPicker');
+  el.innerHTML = EMOJIS.map(e => `<div class="emoji-opt${e===selectedEmoji?' selected':''}" onclick="selectEmoji('${e}',this)">${e}</div>`).join('');
+}
+
+function selectEmoji(e, el) {
+  selectedEmoji = e;
+  document.querySelectorAll('.emoji-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  const keys = Object.keys(logs).sort().reverse();
+  if (keys.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="emoji">📋</div><p>No history yet.<br>Start logging your doses on the Today tab.</p></div>`;
+    return;
+  }
+  el.innerHTML = keys.map(k => {
+    const entries = logs[k];
+    if (!entries || entries.length === 0) return '';
+    const dateStr = new Date(k + 'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+    const rows = entries.map(e => `
+      <div class="history-row">
+        <div class="hist-dot ${e.status}"></div>
+        <div style="font-size:16px">${e.emoji||'💊'}</div>
+        <div style="flex:1">
+          <div class="hist-name">${e.name}</div>
+          <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">${fmt12(e.scheduledTime)}</div>
+        </div>
+        <div>
+          <div class="hist-status ${e.status}">${e.status === 'taken' ? '✓ Taken' : '✗ Skipped'}</div>
+          ${e.takenAt ? `<div style="font-size:11px;color:var(--muted);text-align:right;font-family:'DM Mono',monospace">${fmt12(e.takenAt)}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+    return `<div class="history-day"><div class="history-date">${dateStr}</div>${rows}</div>`;
+  }).join('');
+}
+
+// ── TRAVEL ──────────────────────────────────────────────────────
+const TIMEZONES = [
+  ['Pacific/Honolulu','Hawaii (UTC-10)'],['America/Anchorage','Alaska (UTC-9)'],
+  ['America/Los_Angeles','Los Angeles (UTC-8)'],['America/Denver','Denver (UTC-7)'],
+  ['America/Chicago','Chicago (UTC-6)'],['America/New_York','New York (UTC-5)'],
+  ['America/Sao_Paulo','São Paulo (UTC-3)'],['Europe/London','London (UTC+0)'],
+  ['Europe/Paris','Paris (UTC+1)'],['Europe/Helsinki','Helsinki (UTC+2)'],
+  ['Europe/Moscow','Moscow (UTC+3)'],['Asia/Dubai','Dubai (UTC+4)'],
+  ['Asia/Karachi','Karachi (UTC+5)'],['Asia/Kolkata','Mumbai (UTC+5:30)'],
+  ['Asia/Dhaka','Dhaka (UTC+6)'],['Asia/Bangkok','Bangkok (UTC+7)'],
+  ['Asia/Singapore','Singapore (UTC+8)'],['Asia/Shanghai','Shanghai (UTC+8)'],
+  ['Asia/Seoul','Seoul (UTC+9)'],['Asia/Tokyo','Tokyo (UTC+9)'],
+  ['Australia/Sydney','Sydney (UTC+10)'],['Pacific/Auckland','Auckland (UTC+12)']
+];
+
+const STRATEGIES = [
+  {id:'gradual',title:'Gradual Shift',desc:'Shift timing slowly over several days before and after travel'},
+  {id:'travel',title:'Travel Day Shift',desc:'Shift fully on departure day, adapt from there'},
+  {id:'adapt',title:'Arrive & Adapt',desc:'Keep home times until arrival, then switch immediately'}
+];
+let selectedStrategy = 'gradual';
+
+function renderStrategyGrid() {
+  document.getElementById('strategyGrid').innerHTML = STRATEGIES.map(s =>
+    `<div class="strategy-opt${s.id===selectedStrategy?' selected':''}" onclick="selectStrategy('${s.id}',this)">
+      <div class="s-title">${s.title}</div>
+      <div class="s-desc">${s.desc}</div>
+    </div>`
+  ).join('');
+}
+
+function selectStrategy(id, el) {
+  selectedStrategy = id;
+  document.querySelectorAll('.strategy-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function populateTimezones() {
+  const home = document.getElementById('tzHome');
+  const dest = document.getElementById('tzDest');
+  const opts = TIMEZONES.map(([v,l]) => `<option value="${v}">${l}</option>`).join('');
+  home.innerHTML = opts; dest.innerHTML = opts;
+  // Try to detect home tz
+  const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const match = TIMEZONES.find(([v]) => v === detected);
+  if (match) home.value = detected;
+  else home.value = 'America/New_York';
+  dest.value = 'Asia/Tokyo';
+}
+
+function getTZOffset(tz, date) {
+  const d = new Date(date);
+  const local = new Date(d.toLocaleString('en-US', {timeZone: tz}));
+  const utc = new Date(d.toLocaleString('en-US', {timeZone: 'UTC'}));
+  return (local - utc) / 60000;
+}
+
+function generateSchedule() {
+  if (meds.length === 0) { showToast('Add medications first'); return; }
+  const tzHome = document.getElementById('tzHome').value;
+  const tzDest = document.getElementById('tzDest').value;
+  const dep = document.getElementById('depDate').value;
+  const ret = document.getElementById('retDate').value;
+  if (!dep || !ret || dep > ret) { showToast('Check your dates'); return; }
+
+  const homeOffset = getTZOffset(tzHome, dep + 'T12:00:00');
+  const destOffset = getTZOffset(tzDest, dep + 'T12:00:00');
+  const diffMins = destOffset - homeOffset;
+
+  const days = [];
+  const start = new Date(dep + 'T12:00:00');
+  const end = new Date(ret + 'T12:00:00');
+  let cur = new Date(start);
+  cur.setDate(cur.getDate() - 2);
+  while (cur <= end) {
+    days.push(new Date(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  const totalDays = days.length;
+  const depDate = new Date(dep + 'T12:00:00');
+  const retDate = new Date(ret + 'T12:00:00');
+
+  function getShiftForDay(day) {
+    if (selectedStrategy === 'adapt') {
+      if (day < depDate) return 0;
+      if (day.toDateString() === depDate.toDateString()) return diffMins;
+      if (day > retDate) return 0;
+      return diffMins;
+    }
+    if (selectedStrategy === 'travel') {
+      if (day < depDate) return 0;
+      return diffMins;
+    }
+    // gradual
+    const tripDays = Math.ceil((end - start) / 86400000) + 1;
+    const dayIdx = Math.floor((day - start) / 86400000);
+    const preDays = 2;
+    const postDays = 2;
+    if (day < depDate) {
+      const d = Math.floor((day - new Date(dep + 'T12:00:00').setDate(depDate.getDate() - preDays)) / 86400000);
+      return Math.round(diffMins * (d / (preDays + 1)));
+    }
+    if (day > retDate) { return 0; }
+    return diffMins;
+  }
+
+  function shiftTime(baseTime, shiftMins) {
+    const [h,m] = baseTime.split(':').map(Number);
+    const totalMins = h * 60 + m + shiftMins;
+    const adjusted = ((totalMins % 1440) + 1440) % 1440;
+    return `${String(Math.floor(adjusted/60)).padStart(2,'0')}:${String(adjusted%60).padStart(2,'0')}`;
+  }
+
+  let html = '';
+  days.forEach(day => {
+    const ds = day.toISOString().slice(0,10);
+    const isTravel = ds === dep;
+    const isReturn = ds === ret;
+    const isPrep = day < depDate;
+    const isPost = day > retDate;
+    let label = day.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    let badge = isTravel ? '✈️ Departure' : isReturn ? '🏠 Return' : isPrep ? 'Pre-trip prep' : isPost ? 'Post-trip' : 'At destination';
+
+    const shift = getShiftForDay(day);
+    const schedRows = meds.map(m => {
+      const newTime = shiftTime(m.time, shift);
+      const changed = newTime !== m.time;
+      return `<div class="schedule-row">
+        <div class="sched-emoji">${m.emoji}</div>
+        <div class="sched-name">${m.name}</div>
+        <div class="sched-time">${fmt12(newTime)}</div>
+        ${changed ? `<div class="sched-orig">(home: ${fmt12(m.time)})</div>` : ''}
+      </div>`;
+    }).join('');
+
+    html += `<div class="schedule-day">
+      <div class="day-header">
+        <div class="day-dot"></div>
+        <div class="day-label">${label}</div>
+        <div class="day-sub">${badge}</div>
+      </div>
+      ${schedRows}
+    </div>`;
   });
 
-  // Animate progress bar
-  setTimeout(() => {
-    document.getElementById('progressFill').style.width = '100%';
-  }, 100);
+  html += `<p class="disclaimer">⚠️ Consult your doctor before changing medication timing. This schedule is a guide only.</p>`;
+  document.getElementById('scheduleOutput').innerHTML = html;
+  showToast('Schedule generated ✓');
 }
 
-function clearAll() {
-  meds = [];
-  renderMedList();
-  document.getElementById('scheduleOutput').style.display = 'none';
+// ── UTILS ──────────────────────────────────────────────────────
+function fmt12(t) {
+  if (!t) return '';
+  const [h,m] = t.split(':').map(Number);
+  const ampm = h < 12 ? 'AM' : 'PM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
 }
 
-// ─── Boot ─────────────────────────────────────────────────────────
-initSelects();
-setDefaultDate();
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
 
-// Pre-load a sample med
-document.getElementById('newMedName').value = 'Levothyroxine';
-document.getElementById('newMedTime').value = '07:00';
-document.getElementById('newMedFreq').value = '1';
-addMed();
-document.getElementById('newMedName').value = 'Metformin';
-document.getElementById('newMedTime').value = '08:00';
-document.getElementById('newMedFreq').value = '2';
-addMed();
+function checkInstallPrompt() {
+  // Show install banner on travel tab for iOS
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (isIOS && !isStandalone) {
+    document.getElementById('installBanner').style.display = 'flex';
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+});
+
+init();
 </script>
 </body>
 </html>
